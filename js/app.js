@@ -12,6 +12,8 @@ const root=document.getElementById('book-fan-browser'),sourceButtons=[...documen
 // Packaging replaces the marker; source-checkout browsers say development.
 const CAROUSEL_BROWSER_BUILD='__CAROUSEL_BROWSER_BUILD_VERSION__';
 root.dataset.browserBuild=CAROUSEL_BROWSER_BUILD.startsWith('__CAROUSEL_')?'development':CAROUSEL_BROWSER_BUILD;
+const CAROUSEL_BROWSER_COMMIT='__CAROUSEL_BROWSER_BUILD_COMMIT__';
+root.dataset.browserCommit=/^[0-9a-f]{40}$/.test(CAROUSEL_BROWSER_COMMIT)?CAROUSEL_BROWSER_COMMIT:'';
 stage.classList.add('bf-shelf-active');
 let connectionGeneration=0,appStarted=false,artworkNamespace='',catalogueSource='library',libraryRefreshPending=false,libraryRefreshing=false,genreRefreshPending=false,disabledGenres=new Set();
 // The prepared catalogue may be older than the live LMS album count. Keep its

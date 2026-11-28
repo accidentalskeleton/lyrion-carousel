@@ -30,6 +30,8 @@ app=(root/'js/app.js').read_text()
 assert 'CAROUSEL_BROWSER_BUILD=\''+version+'\'' in app
 assert 'fast-navigation.js?build='+short in app
 assert '__CAROUSEL_BROWSER_BUILD_VERSION__' not in app
+assert "CAROUSEL_BROWSER_COMMIT='"+commit+"'" in app
+assert '__CAROUSEL_BROWSER_BUILD_COMMIT__' not in app
 settings=(root/'js/settings.js').read_text()
 assert 'lms.js?build='+short in settings
 print('Verified package, server manifest, loaded-browser stamp and fingerprinted assets:',version)
