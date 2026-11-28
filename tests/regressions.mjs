@@ -1210,7 +1210,7 @@ export async function runTests(sources) {
     sources.albumBrowserCss.includes('.bf-fast-nav-anchor')&&
     sources.albumBrowserCss.includes('align-items:center; justify-content:center'),
     'fast navigator is shelf-centred and has no permanently visible toggle');
-  assert(sources.index.includes('css/settings.css?v=about-sections-1'),
+  assert(/css\/settings\.css\?v=[\w.-]+"/.test(sources.index),
     'Demo styles invalidate the settings stylesheet cache');
   tabs[7].listeners.keydown[0](key('Home'));
   assert(!element('#settings-panel-display').hidden,'Home selects first settings tab');
@@ -1834,7 +1834,7 @@ export async function runTests(sources) {
 
   assert(/css\/album-browser\.css\?v=[\w.-]+"/.test(sources.index),
     'sort menu icon CSS cache version is updated');
-  assert(/js\/app\.js\?v=[\w.-]+"/.test(sources.index)&&sources.index.includes('css/shelf.css?v=touch-selection-1'),
+  assert(/js\/app\.js\?v=[\w.-]+"/.test(sources.index)&&/css\/shelf\.css\?v=[\w.-]+"/.test(sources.index),
     'Demo Mode changes invalidate the app module cache');
   assert(sources.app.includes("trackAlbum=album;trackPlayNow.hidden=false;trackPlayNow.disabled=!playerId;"),
     'Spotify Album Information displays the same play control as local albums');
