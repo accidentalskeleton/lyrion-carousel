@@ -41,7 +41,10 @@ def main() -> None:
     marker = "__CAROUSEL_BROWSER_BUILD_VERSION__"
     if content.count(marker) != 1:
         raise SystemExit("Expected exactly one browser-build marker in js/app.js")
-    app.write_text(content.replace(marker, version), encoding="utf-8")
+    commit_marker = "__CAROUSEL_BROWSER_BUILD_COMMIT__"
+    if content.count(commit_marker) != 1:
+        raise SystemExit("Expected exactly one browser-commit marker in js/app.js")
+    app.write_text(content.replace(marker, version).replace(commit_marker, commit), encoding="utf-8")
     for path in [root / "index.html", *sorted((root / "js").rglob("*.js"))]:
         content = path.read_text(encoding="utf-8")
         stamped = rewrite_local_assets(content, short)

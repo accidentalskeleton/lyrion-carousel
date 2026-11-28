@@ -46,6 +46,44 @@ if (-not (Test-Path (Join-Path $builtApp 'LyrionCarousel.exe'))) {
     throw "Missing PyInstaller output at $builtApp"
 }
 Copy-Item -Path $builtApp -Destination (Join-Path $staging 'app') -Recurse
+# Stamp the actual packaged browser assets and server manifest, just as Debian does.
+$commit = (& git -C $root rev-parse --verify HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $commit -notmatch '^[0-9a-f]{40}, 'Uninstall-Service.ps1',
+                     'Start-Carousel.ps1', 'LyrionCarouselService.xml')) {
+    $source = Join-Path $PSScriptRoot $file
+    if (-not (Test-Path $source)) { throw "Missing packaging file: $source" }
+    Copy-Item $source $staging
+}
+# Distribute the canonical Windows guide as README-Windows.md in each ZIP.
+$windowsGuide = Join-Path $root 'docs\windows.md'
+if (-not (Test-Path $windowsGuide)) { throw "Missing Windows guide: $windowsGuide" }
+Copy-Item $windowsGuide (Join-Path $staging 'README-Windows.md')
+Copy-Item (Join-Path $root 'LICENSE') (Join-Path $staging 'LICENSE.txt')
+Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') $staging
+Copy-Item (Join-Path $root 'VERSION') $staging
+
+# Pin to an upstream WinSW release, never fetch an unversioned "latest" binary.
+$winswVersion = 'v2.12.0'
+$winswUrl = "https://github.com/winsw/winsw/releases/download/$winswVersion/WinSW-x64.exe"
+$licenseUrl = "https://raw.githubusercontent.com/winsw/winsw/$winswVersion/LICENSE.txt"
+$winswPath = Join-Path $staging 'LyrionCarouselService.exe'
+Invoke-WebRequest -Uri $winswUrl -OutFile $winswPath
+if ((Get-Item $winswPath).Length -lt 1000000) { throw 'WinSW binary download is incomplete' }
+Invoke-WebRequest -Uri $licenseUrl -OutFile (Join-Path $staging 'WinSW-LICENSE.txt')
+
+# A ZIP retains the PyInstaller support directory and all service components.
+if (Test-Path $archive) { Remove-Item $archive -Force }
+Compress-Archive -Path $staging -DestinationPath $archive -CompressionLevel Optimal
+if (-not (Test-Path $archive)) { throw 'Windows ZIP not created' }
+$sha = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+Set-Content -Path "$archive.sha256" -Value "$sha  $packageName.zip" -Encoding ascii
+Write-Host "Windows package: $archive"
+Write-Host "SHA-256: $sha"
+) { throw 'A Git checkout is required to identify the Windows build' }
+& git -C $root diff --quiet HEAD --
+if ($LASTEXITCODE -ne 0) { throw 'Commit tracked changes before packaging Windows' }
+& python (Join-Path $root 'packaging/debian/stamp-build.py') (Join-Path $staging 'app/_internal') $version $commit $version
+if ($LASTEXITCODE -ne 0) { throw 'Windows build identity stamping failed' }
 foreach ($file in @('Install-Service.ps1', 'Uninstall-Service.ps1',
                      'Start-Carousel.ps1', 'LyrionCarouselService.xml')) {
     $source = Join-Path $PSScriptRoot $file

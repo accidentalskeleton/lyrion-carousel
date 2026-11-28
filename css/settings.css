@@ -594,3 +594,10 @@
     display:block; flex-basis:100%; font-size:12px;
     line-height:1.45; color:#d1e6dd;
 }
+
+/* Build identity and support-report actions. */
+.bf-about-build-card .bf-about-commit { font-size: 10px; color: #a9ada9; margin-top: 3px; }
+.bf-about-commit a[href] { color: #a5d3af; text-decoration: underline; }
+.bf-build-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+.bf-build-copy-row button { padding: 7px 12px; border: 1px solid rgba(255,255,255,.15); border-radius: 6px; background: rgba(255,255,255,.035); color: inherit; cursor: pointer; }
+.bf-about-copy-status { font-size: 11px; color: #a9ada9; }

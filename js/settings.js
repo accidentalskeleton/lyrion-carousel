@@ -156,15 +156,45 @@ async function loadGenres(){
 }
 function apply(value,name){set(storage[name],value);window.dispatchEvent(new CustomEvent('lyrion-carousel-setting',{detail:{name,value}}))}
 function refreshStatus(){const label=root.querySelector('.bf-connection-label')?.textContent?.trim()||'—',cached=root.dataset.catalogueSource==='cache';aboutConnection.textContent=root.dataset.connected==='true'?'Connected':'Not connected';if(aboutLive)aboutLive.textContent=root.dataset.liveUpdates==='true'?'Connected':root.dataset.liveUpdates==='connecting'?'Connecting…':'Disconnected';aboutLibrary.textContent=cached?label+' · cached':label;aboutPlayer.textContent=player?.selectedOptions?.[0]?.textContent||'—';if(aboutCache)aboutCache.textContent=cached?'Using cached catalogue':'Album cache enabled'}
+const aboutBrowserCommit=root?.querySelector('.bf-about-browser-commit'),aboutServerCommit=root?.querySelector('.bf-about-server-commit'),aboutCopyBuild=root?.querySelector('.bf-about-copy-build'),aboutCopyStatus=root?.querySelector('.bf-about-copy-status');
+const validCommit=value=>typeof value==='string'&&/^[0-9a-f]{40}$/.test(value)?value:'';
+let buildReport='';
+function renderCommit(element,commit){
+    if(!element)return;
+    element.textContent=commit?commit.slice(0,10):'Unavailable';
+    if(commit){element.href='https://github.com/accidentalskeleton/lyrion-carousel/commit/'+commit;element.title=commit;}
+    else{element.removeAttribute('href');element.removeAttribute('title');}
+}
+function buildStatus(browserVersion,serverVersion,browserCommit,serverCommit){
+    if(browserVersion==='development'||!serverVersion)return 'unknown';
+    if(browserVersion!==serverVersion)return 'mismatch';
+    if(!browserCommit||!serverCommit)return 'unknown';
+    return browserCommit===serverCommit?'matched':'mismatch';
+}
+aboutCopyBuild?.addEventListener('click',async()=>{
+    if(!buildReport)return;
+    let copied=false;
+    try{await navigator.clipboard.writeText(buildReport);copied=true;}catch(_){}
+    if(!copied){
+        // LAN HTTP is not a secure context; retain a synchronous selection fallback.
+        const field=document.createElement('textarea');
+        field.value=buildReport;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';
+        document.body.append(field);field.select();
+        try{copied=document.execCommand('copy');}catch(_){}finally{field.remove();}
+    }
+    if(!copied){window.prompt('Copy build information:',buildReport);}
+    if(aboutCopyStatus)aboutCopyStatus.textContent=copied?'Copied':'Copy the information from the dialog.';
+});
 async function loadVersion(signal){
     // Browser build is written by the JavaScript code already executing.
     // Server build is fetched fresh, so an existing tab can detect upgrades.
-    let serverVersion='';
+    let serverVersion='',serverCommit='';
     try{
         const response=await fetch('/api/build',{cache:'no-store',signal});
         if(response.ok){
             const result=await response.json();
             serverVersion=String(result?.version||'').trim();
+            serverCommit=validCommit(result?.commit);
         }
     }catch(_){}
     if(!serverVersion){
@@ -177,14 +207,14 @@ async function loadVersion(signal){
     const browserVersion=String(root?.dataset.browserBuild||'development');
     if(aboutVersion)aboutVersion.textContent=serverVersion||'Unavailable';
     if(aboutBrowserVersion)aboutBrowserVersion.textContent=browserVersion;
-    if(aboutBuildMatch){
-        const comparable=browserVersion!=='development'&&!!serverVersion;
-        const matched=comparable&&browserVersion===serverVersion;
-        aboutBuildMatch.textContent=!comparable?'Not verified (source/browser not stamped)':
-            matched?'Matched':'Different builds — reload this page';
-        const card=root?.querySelector('.bf-about-build-card');
-        if(card)card.dataset.buildStatus=!comparable?'unknown':matched?'matched':'mismatch';
-    }
+    const browserCommit=validCommit(root?.dataset.browserCommit);
+    renderCommit(aboutBrowserCommit,browserCommit);renderCommit(aboutServerCommit,serverCommit);
+    const status=buildStatus(browserVersion,serverVersion,browserCommit,serverCommit);
+    const label=status==='matched'?'Matched':status==='mismatch'?'Different builds — reload this page':'Not verified (commit unavailable)';
+    if(aboutBuildMatch)aboutBuildMatch.textContent=label;
+    const card=root?.querySelector('.bf-about-build-card');
+    if(card)card.dataset.buildStatus=status;
+    buildReport=['Lyrion Carousel','Browser build: '+browserVersion,'Browser commit: '+(browserCommit||'Unavailable'),'Server build: '+(serverVersion||'Unavailable'),'Server commit: '+(serverCommit||'Unavailable'),'Build status: '+label].join('\n');
 }
 function initialise(){shelfVariety.value=get(storage.shelfVariety,get('albumBrowserMultiDiscWidths','true'))==='false'?'false':'true';catalogueCodes.value=get(storage.catalogueCodes,'true')==='false'?'false':'true';coverSize.value=get(storage.coverSize,'512');idle.value=get(storage.idle,'30000');sourceBrowseTimeout.value=get(storage.sourceBrowseTimeout,'300000');newAlbumAction.value=['none','notify','preview'].includes(get(storage.newAlbumAction,'none'))?get(storage.newAlbumAction,'none'):'none';menuTimeout.value=get(storage.menuTimeout,'10000');frontTimeout.value=get(storage.frontTimeout,'10000');random.value=get(storage.random,'3000');displayCount.value=get(storage.displayCount,'30');cacheLimit.value=get(storage.cacheLimit,'512000000');window.__lyrionCarouselSettings={shelfVariety:shelfVariety.value,catalogueCodes:catalogueCodes.value,coverSize:Number(coverSize.value),idle:Number(idle.value),sourceBrowseTimeout:Number(sourceBrowseTimeout.value),newAlbumAction:newAlbumAction.value,menuTimeout:Number(menuTimeout.value),frontTimeout:Number(frontTimeout.value),random:Number(random.value),displayCount:Number(displayCount.value)};return loadVersion()}
 function validLmsUrl(value){return /^https?:\/\/[^/?#]+(?:\/[^?#]*)?$/.test(value)}
@@ -238,7 +268,7 @@ async function refreshWarmStatus(action=null){
 warmStart?.addEventListener('click',()=>{warmStart.disabled=true;refreshWarmStatus('start')});
 warmCancel?.addEventListener('click',()=>{warmCancel.disabled=true;refreshWarmStatus('cancel')});
 window.addEventListener('pagehide',()=>{warmRequest++;clearTimeout(warmTimer)});
-function openSettings(){if(!overlay)return;refreshStatus();overlay.hidden=false;refreshWarmStatus();closeButton?.focus()}
+function openSettings(){if(!overlay)return;refreshStatus();if(!root.querySelector('#settings-panel-about')?.hidden)void loadVersion();overlay.hidden=false;refreshWarmStatus();closeButton?.focus()}
 function closeSettings(){if(!overlay)return;dismissCacheConfirm();warmRequest++;clearTimeout(warmTimer);overlay.hidden=true;openButton?.focus()}
 shelfVariety?.addEventListener('change',()=>apply(shelfVariety.value,'shelfVariety'));
 catalogueCodes?.addEventListener('change',()=>apply(catalogueCodes.value,'catalogueCodes'));

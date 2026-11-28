@@ -16,7 +16,7 @@ Use the [scripted Raspberry Pi kiosk installer and troubleshooting guide](raspbe
 
 The installed package, `/opt/lyrion-carousel/VERSION` and `/opt/lyrion-carousel/BUILD_INFO.json` identify the same build. The packaged HTML references, JavaScript entrypoints and nested module imports use commit-specific cache keys so newly loaded pages do not reuse old code from the browser cache.
 
-**Settings → About** shows **Browser build** (the identifier embedded in the JavaScript that tab actually loaded), **Server build** (read afresh from `/api/build`) and **Build status**. If they differ, reload the tab; a page already open during a package upgrade keeps its old JavaScript until reloaded. On un-packaged development checkouts the browser displays `development` and the match is not asserted.
+**Settings → About** shows **Browser build** (the identifier embedded in the JavaScript that tab actually loaded), **Server build** (read afresh from `/api/build`) and **Build status**. Each build displays its own ten-character Git commit link, with full SHAs available via **Copy build information** for support reports. Matching requires both the version and the full commit to match; missing commit information is reported as unverified. Debian and Windows packages embed the browser commit at build time. If they differ, reload the tab; a page already open during a package upgrade keeps its old JavaScript until reloaded. On un-packaged development checkouts the browser displays `development` and the match is not asserted.
 
 The normal GitHub release checker continues comparing the stable numeric release version. A final `0.14.0` release supersedes a pre-release of the same number.
 

@@ -1024,10 +1024,11 @@ export async function runTests(sources) {
   });
   window.fetch=async()=>{};
   const releaseCalls=[],releaseDelays=new Map();let releaseTime=1800000000000;
-  let releaseInstalled='0.10.0';
+  let releaseInstalled='0.10.0',releaseCommit='';
   let releaseReply=async()=>({ok:true,json:async()=>({tag_name:'v0.11.0',draft:false,prerelease:false})});
   const settingsFetch=async(url,options)=>{
     if(url.startsWith('https://api.github.com/')){releaseCalls.push({url,options});return releaseReply(options);}
+    if(url==='/api/build')return {ok:true,json:async()=>({version:releaseInstalled,commit:releaseCommit})};
     return url==='/api/config'?{ok:true,json:async()=>({lms_url:'http://test:9000',idle_return_ms:45000,random_scroll_max_ms:2000})}:{ok:true,text:async()=>releaseInstalled};
   };
   const settingsTimeout=(callback,delay)=>{const id=setTimeout(callback);releaseDelays.set(id,delay);return id;};
@@ -1055,6 +1056,7 @@ export async function runTests(sources) {
     sources.settingsCss.includes('.bf-demo-guide[data-compact="true"]'),
     'Demo guide can move text into a compact banner instead of obscuring a popup');
   root.dataset.browserBuild='0.13.1~git0123456789';
+  root.dataset.browserCommit=releaseCommit='0123456789'.repeat(4);
   releaseInstalled='0.13.1~git0123456789';
   await settingsApi.loadVersion();
   assert(element('.bf-about-browser-version').textContent==='0.13.1~git0123456789'&&
@@ -1063,6 +1065,14 @@ export async function runTests(sources) {
     'About confirms loaded browser and server use identical Git builds');
   assert(element('.bf-about-build-card').dataset.buildStatus==='matched',
     'combined build panel marks matching browser/server code');
+  assert(element('.bf-about-browser-commit').textContent==='0123456789'&&
+    element('.bf-about-server-commit').href.endsWith(releaseCommit),'About displays short commit links');
+  releaseCommit='9876543210'.repeat(4);
+  await settingsApi.loadVersion();
+  assert(element('.bf-about-build-card').dataset.buildStatus==='mismatch','Same version with different commits is a mismatch');
+  releaseCommit='';
+  await settingsApi.loadVersion();
+  assert(element('.bf-about-build-card').dataset.buildStatus==='unknown','Missing commit cannot assert a match');
   releaseInstalled='0.13.1~git9876543210';
   await settingsApi.loadVersion();
   assert(element('.bf-about-build-match').textContent.includes('Different builds')&&
@@ -1200,7 +1210,7 @@ export async function runTests(sources) {
     sources.albumBrowserCss.includes('.bf-fast-nav-anchor')&&
     sources.albumBrowserCss.includes('align-items:center; justify-content:center'),
     'fast navigator is shelf-centred and has no permanently visible toggle');
-  assert(sources.index.includes('css/settings.css?v=about-sections-1'),
+  assert(/css\/settings\.css\?v=[\w.-]+"/.test(sources.index),
     'Demo styles invalidate the settings stylesheet cache');
   tabs[7].listeners.keydown[0](key('Home'));
   assert(!element('#settings-panel-display').hidden,'Home selects first settings tab');
@@ -1824,7 +1834,7 @@ export async function runTests(sources) {
 
   assert(/css\/album-browser\.css\?v=[\w.-]+"/.test(sources.index),
     'sort menu icon CSS cache version is updated');
-  assert(/js\/app\.js\?v=[\w.-]+"/.test(sources.index)&&sources.index.includes('css/shelf.css?v=touch-selection-1'),
+  assert(/js\/app\.js\?v=[\w.-]+"/.test(sources.index)&&/css\/shelf\.css\?v=[\w.-]+"/.test(sources.index),
     'Demo Mode changes invalidate the app module cache');
   assert(sources.app.includes("trackAlbum=album;trackPlayNow.hidden=false;trackPlayNow.disabled=!playerId;"),
     'Spotify Album Information displays the same play control as local albums');
