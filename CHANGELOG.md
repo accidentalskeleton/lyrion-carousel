@@ -4,6 +4,8 @@ All notable changes to Lyrion Carousel are documented here.
 
 ## Unreleased
 
+- Show every distinct album genre in Album Information using the native LMS album-scoped genre query, retaining the existing comma-separated metadata line.
+
 - Show separate linked Git commit IDs for browser and server builds in Settings → About, compare full commit identity as well as version, and provide Copy build information for support reports (including LAN HTTP fallback). Stamp Windows packages with the same build identity as Debian packages.
 
 ## [0.14.0] - 2026-11-28
