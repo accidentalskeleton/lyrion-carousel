@@ -1579,14 +1579,19 @@ async function showTrackList(album){
                 if(resolved)trackSpotifyLink.href=resolved;else trackSpotifyLink.removeAttribute('href');
             }
         }else{
-            const [trackResult,albumResult]=await Promise.all([
-                rpc('0',['tracks',0,1000,'album_id:'+album[6],'sort:tracknum','tags:altngidA']),
-                rpc('0',['albums',0,1,'album_id:'+album[6],'tags:ajlyg'])
+            const [trackResult,albumResult,genreResult]=await Promise.all([
+                rpc('0',['tracks',0,1000,'album_id:'+album[6],'sort:tracknum','tags:altnidA']),
+                rpc('0',['albums',0,1,'album_id:'+album[6],'tags:ajly']),
+                rpc('0',['genres',0,10000,'album_id:'+album[6]]).catch(()=>null)
             ]);
             tracks=sortAlbumTracks(trackResult.titles_loop||[]);
             const detail=(albumResult.albums_loop||[])[0]||{};
-            const trackGenres=[...new Set(tracks.flatMap(track=>[track.genre,track.genres]).flat().filter(Boolean).flatMap(value=>String(value).split(/\s*,\s*/)).filter(Boolean))];
-            genre=detail.genre||detail.genres||trackGenres.join(', ');
+            const uniqueGenres=new Map();
+            for(const row of genreResult?.genres_loop||[]){
+                const name=typeof row.genre==='string'?row.genre.trim():'';
+                if(name&&!uniqueGenres.has(name.toLocaleLowerCase()))uniqueGenres.set(name.toLocaleLowerCase(),name);
+            }
+            genre=[...uniqueGenres.values()].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})).join(', ');
             year=detail.year||year;
         }
         tracks=sortAlbumTracks(tracks);
