@@ -161,7 +161,7 @@ export async function runTests(sources) {
   const revisionOf=rows=>JSON.stringify(rows.map(x=>[x.id,x.album,x.artist]));
   let tracksFixture=null,statusFixture=null,tracksHandler=null,spottyCapability=1,spotifyFollowAlbums=[],spotifyFollowSearch=null;
   let library=Array.from({length:95},(_,i)=>({id:i+1,album:'Album '+String(i+1).padStart(3,'0'),artist:'Artist',textkey:'A'}));
-  const rpc=async (player,cmd)=>{rpcCalls.push(cmd);if(cmd[0]==='can')return {_can:spottyCapability};if(cmd[0]==='players')return {players_loop:[{playerid:'test-player',connected:1,isplaying:1}]};if(cmd[0]==='status')return statusFixture||{mode:'play',playlist_loop:[{album_id:20,album:'Album 020',artist:'Artist',title:'Track',duration:60}],time:1};if(cmd[0]==='tracks')return tracksHandler?tracksHandler(cmd):{titles_loop:(tracksFixture||[]).slice(cmd[1],cmd[1]+cmd[2]),count:tracksFixture?.length||0};if(cmd[0]==='albums'){
+  const rpc=async (player,cmd)=>{rpcCalls.push(cmd);if(cmd[0]==='can')return {_can:spottyCapability};if(cmd[0]==='players')return {players_loop:[{playerid:'test-player',connected:1,isplaying:1}]};if(cmd[0]==='status')return statusFixture||{mode:'play',playlist_loop:[{album_id:20,album:'Album 020',artist:'Artist',title:'Track',duration:60}],time:1};if(cmd[0]==='tracks')return tracksHandler?tracksHandler(cmd):{titles_loop:(tracksFixture||[]).slice(cmd[1],cmd[1]+cmd[2]),count:tracksFixture?.length||0};if(cmd[0]==='genres'&&cmd.includes('album_id:20'))return {genres_loop:[{genre:'Rock'},{genre:'Christmas'},{genre:'Blues'},{genre:'rock'}],count:4};if(cmd[0]==='albums'){
     const sort=cmd.find(arg=>typeof arg==='string'&&arg.startsWith('sort:'));
     const ordered=sort==='sort:recentlyplayed'?library.slice().reverse():library;
     return {count:ordered.length,albums_loop:ordered.slice(cmd[1],cmd[1]+cmd[2])};
@@ -854,13 +854,14 @@ export async function runTests(sources) {
   assert(api.sortAlbumTracks([{id:3,disc:1},{id:1,disc:1}]).map(a=>a.id).join(',')==='3,1',
     'tracks without track numbers preserve upstream order');
   await api.showTrackList(albumForTrackList);
+  assert(element('.bf-track-details').textContent.endsWith('Blues, Christmas, Rock'),'album information displays all distinct album-scoped genres in alphabetical order');
   const rows=element('.bf-track-list').children;
   assert(rows.filter(row=>row.className==='bf-disc-heading').map(row=>row.textContent).join(',')==='Disc 1,Disc 2',
     'multidisc album information inserts numbered disc headings');
   const titles=rows.filter(row=>row.className!=='bf-disc-heading').map(row=>row.children[1].textContent);
   assert(titles.join('|')==='Everything I Own — Bread|I’m Sticking With You|A Thousand Miles — Vanessa Carlton|California Dreamin’ — The Mamas & the Papas',
     'album information lists discs and tracks in order with only distinct artists');
-  assert(rpcCalls.some(cmd=>cmd[0]==='tracks'&&cmd.includes('sort:tracknum')&&cmd.includes('tags:altngidA')),
+  assert(rpcCalls.some(cmd=>cmd[0]==='tracks'&&cmd.includes('sort:tracknum')&&cmd.includes('tags:altnidA')),
     'LMS track request asks for disc numbers, artists and track order');
   assert(element('.bf-track-spotify-link').hidden,
     'local LMS album information never shows Spotify links');
@@ -1743,7 +1744,7 @@ export async function runTests(sources) {
     assert(unfiltered.albums.length===3&&calls.length===1,'local search returns all matches when no genres are disabled');
     assert(sources.app.includes('lmsProvider.search(value)'),'app search uses genre-aware LMS provider');
   }
-  assert(sources.app.includes("'tags:altngidA'")&&sources.app.includes('trackGenres'),'LMS Album Information requests disc, artist and genre metadata');
+  assert(sources.app.includes("'tags:altnidA'")&&sources.app.includes("['genres',0,10000,'album_id:'+album[6]]"),'LMS Album Information requests disc, artist and genre metadata');
 
   if (sources.server) {
     assert(sources.server.includes('CATALOGUE_SNAPSHOT_TTL_SECONDS')&&
